@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winterland-Escape: Das eingefrorene Salzlager</title>
+<style>
+:root{--nacht:#0d1b2e;--tief:#16304d;--frost:#cfe8f5;--lampe:#f2b84b;--salz:#f7f9fb;--rost:#e0705f;--gruen:#7fd6a4}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--salz);background:radial-gradient(ellipse at 50% -10%,#2b5a86 0,var(--tief) 45%,var(--nacht) 100%) fixed}
+h1,h2,h3{font-family:"Iowan Old Style",Palatino,Georgia,serif;line-height:1.2;margin:.2em 0 .4em}h1{font-size:2.3rem}h3{font-size:1.25rem;color:var(--lampe)}
+header{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 16px;background:rgba(9,20,36,.94);border-bottom:1px solid rgba(207,232,245,.25)}
+#tm{font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;color:var(--lampe)}#tm.low{color:var(--rost)}
+main{max-width:760px;margin:0 auto;padding:16px 14px 50px}
+canvas{display:block;width:100%;height:auto;border:3px solid var(--frost);border-radius:6px;background:#eaf3f9;touch-action:none}
+.btn{font:inherit;font-weight:700;padding:9px 18px;border:0;border-radius:4px;background:var(--lampe);color:#1a1405;cursor:pointer}
+.btn.sec{background:transparent;color:var(--frost);border:1px solid var(--frost)}.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #fff;outline-offset:2px}
+select,input[type=text]{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--frost);background:#0f2540;color:var(--salz);max-width:100%}
+input[type=text]{width:100%}
+.pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,50px);gap:6px;justify-content:center;margin:12px 0}
+.pad button{font-size:1.3rem;border:1px solid var(--frost);background:rgba(207,232,245,.15);color:var(--salz);border-radius:6px;touch-action:manipulation}
+.pad .u{grid-column:2}.pad .l{grid-row:2;grid-column:1}.pad .d{grid-row:2;grid-column:2}.pad .r{grid-row:2;grid-column:3}
+#nb{border-left:3px solid var(--lampe);padding:4px 14px;margin:12px 0;font-size:.95rem}
+.dg{display:inline-block;min-width:1.4em;text-align:center;background:var(--lampe);color:#1a1405;font-weight:700;border-radius:4px}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(5,12,24,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+.dbox{background:var(--tief);border:2px solid var(--frost);border-radius:8px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:14px 18px}
+.row{padding:5px 8px;margin:4px 0;line-height:2.1;border-radius:6px}.row.ok{background:rgba(127,214,164,.18)}.row.bad{background:rgba(224,112,95,.25)}
+.fb{display:block;margin-top:10px;color:var(--frost)}
+.hint{background:rgba(255,255,255,.08);padding:6px 12px;border-radius:6px;margin:6px 0;font-size:.95rem}
+#msg{min-height:1.6em;color:var(--lampe);margin:6px 0}
+.note{color:var(--frost);font-size:.92rem}
+.cert{border:3px double var(--lampe);padding:26px;text-align:center}
+@media print{body{background:#fff;color:#000}header,.noprint{display:none!important}.cert{border-color:#000}}
+</style></head><body>
+<header><strong style="font-family:Georgia,serif">Winterland · Das eingefrorene Salzlager</strong>
+<button class="btn sec" id="hb" onclick="hint()" hidden></button><div id="tm" role="timer">45:00</div></header>
+<main>
+<div class="hint" id="over" hidden>Die Zeit ist abgelaufen. Macht in Ruhe weiter, das Salzlager wartet trotzdem.</div>
+<section id="intro" class="scr">
+<h1>Das eingefrorene Salzlager</h1>
+<p>Es hat die ganze Nacht geschneit. Der Hausmeister kommt nicht mehr an das Streusalz, denn das Salzlager steht am anderen Ende des verschneiten Schulgeländes. Zwei Eistore und eine verriegelte Lagertür versperren den Weg. Ihr müsst durch die Winterlandschaft laufen, die Stationen lösen und die Schneemänner befragen.</p>
+<p><strong>Ihr habt 45 Minuten.</strong> Jede Station und jeder Schneemann gibt euch eine Ziffer. Drei Ziffern ergeben den Code für das nächste Tor. Ein Hinweis hilft, kostet aber eine Minute.</p>
+<p class="note">Laufen: Pfeiltasten oder W A S D, auf dem Handy die Tasten unter der Karte. Lauft gegen eine Station 🧪, einen Schneemann ⛄ oder ein Tor 🔒, um sie zu öffnen. Vierer-Teams verteilen Rollen: Läufer:in, Vorleser:in, Notizbuch-Hüter:in und Code-Eingeber:in.</p>
+<p><label>Teamname<br><input type="text" id="team" maxlength="30" placeholder="z. B. Die Eiskristalle"></label></p>
+<p><button class="btn" onclick="start()">Losgehen und Zeit starten</button></p>
+</section>
+<section id="game" class="scr" hidden>
+<canvas id="cv" width="720" height="480" tabindex="0" aria-label="Winterlandschaft zum Herumlaufen"></canvas>
+<div id="msg" role="status"></div>
+<div class="pad noprint"><button class="u" aria-label="hoch">▲</button><button class="l" aria-label="links">◀</button><button class="d" aria-label="runter">▼</button><button class="r" aria-label="rechts">▶</button></div>
+<div id="nb"></div><div id="hl"></div>
+</section>
+<section id="end" class="scr" hidden>
+<div class="cert"><h1>Das Salzlager ist offen!</h1><p id="ct" style="font-size:1.2rem"></p>
+<p>Ionenbildung, Salzeigenschaften, Namen und Formeln: Der Schulhof kann gestreut werden.</p></div>
+<p class="noprint" style="text-align:center"><button class="btn sec" onclick="window.print()">Urkunde drucken</button></p>
+</section>
+</main>
+<div class="ov" id="dlg" hidden><div class="dbox" role="dialog" aria-modal="true"><h3 id="dt"></h3><div id="db"></div>
+<p><button class="btn" id="dok">Prüfen</button> <button class="btn sec" onclick="closeD()">Schließen</button></p><div class="fb" id="df" aria-live="polite"></div></div></div>
+<script>
+const $=s=>document.querySelector(s),D=x=>atob(x),TS=48,VW=15,VH=10;
+const TOTAL=2700;let rem=TOTAL,px=1,py=1,hints=0,team='',timer=null,over=false,gates=0,last=0;
+const hl=[0,0,0],got={};
+const A=['P..........','..o.....a..','...1.......','........#..','.o.........','........2..','..#........','...........','.....o.....','...........'];
+const B=['...........','..#.....b..','...........','.....4.....','.o.......o.','...........','....#......','..3........','........o..','...........'];
+const C=['..........','...o....c.','..........','..5.......','......o...','.#........','..........','......6...','..o.......','..........'];
+const map=[];for(let y=0;y<12;y++){if(y===0||y===11){map.push('#'.repeat(36).split(''));continue}
+map.push(('#'+A[y-1]+(y===6?'G':'#')+B[y-1]+(y===3?'H':'#')+C[y-1]+(y===5?'T':'#')).split(''))}
+map[1][1]='.';
+const E1=['1+','2+','3+','1−','2−'],E2=['Die Ionen sind im Gitter fest gebunden.','Die Ionen sind frei beweglich.','Die Ionen ziehen sich stark an (hohe Gitterenergie).','Gleichnamige Ionen stoßen sich ab.'],
+E3=['Calciumsulfat','Magnesiumchlorid','Kaliumfluorid','Natriumnitrat'],WF=['wahr','falsch'];
+const S={
+'1':{t:'Station 1 · Welche Ladung?',i:'Ordne jedem Atom die Ladung des Ions zu, das es bildet.',a:'MywyLDAsNCwx',d:'Mw==',w:'Ein Aluminium-Atom gibt 3 Elektronen ab und wird zum Al³⁺-Ion.',rows:[
+['Chlor (Cl) bildet ein Ion mit der Ladung {}',E1],['Aluminium (Al) bildet ein Ion mit der Ladung {}',E1],['Natrium (Na) bildet ein Ion mit der Ladung {}',E1],['Sauerstoff (O) bildet ein Ion mit der Ladung {}',E1],['Magnesium (Mg) bildet ein Ion mit der Ladung {}',E1]]},
+'2':{t:'Station 2 · Natrium trifft Chlor',i:'Vervollständigt die Beschreibung der Reaktion auf Teilchenebene.',a:'MSwwLDEsMCww',d:'MQ==',w:'Natrium gibt genau 1 Elektron ab.',rows:[
+['Ein Natrium-Atom gibt ein {} ab.',['Proton','Elektron','Neutron']],['Natrium ist dabei der {}.',['Donator','Akzeptor']],['Chlor nimmt das Elektron auf und ist der {}.',['Donator','Akzeptor']],['Das Natrium-Ion ist {} geladen.',['positiv','negativ','gar nicht']],['Chlor erreicht acht Außenelektronen (Oktett). Dabei entsteht das {}.',['Cl⁻-Ion','Cl⁺-Ion','Cl₂-Molekül']]]},
+'3':{t:'Station 3 · Beobachtung und Erklärung',i:'Wählt zu jeder Beobachtung die passende Erklärung auf Teilchenebene.',a:'MiwzLDAsMQ==',d:'NA==',w:'Ihr habt 4 Beobachtungen am Salz erklärt.',rows:[
+['Salze haben hohe Schmelztemperaturen: {}',E2],['Salzkristalle sind spröde, weil beim Verschieben der Gitterebenen gilt: {}',E2],['Festes Salz leitet den Strom nicht: {}',E2],['Salzlösung leitet den Strom: {}',E2]]},
+'4':{t:'Station 4 · Wahr oder falsch?',i:'Prüft jede Aussage.',a:'MSwwLDAsMQ==',d:'Mg==',w:'Genau 2 der 4 Aussagen sind wahr.',rows:[
+['Salzkristalle lassen sich biegen, ohne zu brechen. {}',WF],['Geschmolzenes Salz leitet den elektrischen Strom. {}',WF],['Salze haben meist hohe Schmelztemperaturen. {}',WF],['Festes Natriumchlorid leitet, weil Elektronen frei beweglich sind. {}',WF]]},
+'5':{t:'Station 5 · Wie heißt das Salz?',i:'Ordnet jeder Formel den richtigen Namen zu.',a:'MSwwLDMsMg==',d:'NA==',w:'Ihr habt 4 Salze benannt.',rows:[
+['MgCl₂ heißt {}',E3],['CaSO₄ heißt {}',E3],['NaNO₃ heißt {}',E3],['KF heißt {}',E3]]},
+'6':{t:'Station 6 · Verhältnisformeln',i:'Wählt die Formel, bei der die Ladungen ausgeglichen sind.',a:'MSwyLDAsMg==',d:'NQ==',w:'Al₂O₃ besteht aus 2 + 3 = 5 Ionen.',rows:[
+['Kaliumphosphat (K⁺ und PO₄³⁻): {}',['KPO₄','K₃PO₄','K₃(PO₄)₂','K₂PO₄']],['Ammoniumsulfat (NH₄⁺ und SO₄²⁻): {}',['NH₄SO₄','NH₄(SO₄)₂','(NH₄)₂SO₄','(NH₄)₂(SO₄)₂']],['Aluminiumoxid (Al³⁺ und O²⁻): {}',['Al₂O₃','AlO','Al₃O₂','Al₂O']],['Calciumchlorid (Ca²⁺ und Cl⁻): {}',['CaCl','Ca₂Cl','CaCl₂','Ca₂Cl₂']]]}};
+const R={
+a:{q:'Zwei Ionen sitzen im Café. Das eine sagt: „Ich glaube, ich habe ein Elektron verloren!“ Das andere fragt: „Bist du sicher?“ Das erste antwortet: „Ganz sicher, ich bin …“ Wie endet der Witz? (ein Wort)',a:'cG9zaXRpdnxwb3NpdGl2ZQ==',d:'Nw==',tip:'Welche Ladung hat ein Ion, das Elektronen abgegeben hat?'},
+b:{q:'Ich sehe hart aus und halte im Gitter fest zusammen. Ein kräftiger Schlag, und ich zerspringe in viele Stücke. Welche Eigenschaft von Salzkristallen beschreibt das? (ein Wort)',a:'c3Byw7ZkZXxzcHLDtmRpZ2tlaXQ=',d:'OA==',tip:'Das Gegenteil von biegsam. Das Wort beginnt mit „sp“.'},
+c:{q:'Im Winter liege ich auf den Wegen, in der Suppe schmecke ich auch gut. Ich bin aus Na⁺ und Cl⁻ gebaut. Wie heiße ich mit chemischem Namen?',a:'bmF0cml1bWNobG9yaWR8a29jaHNhbHo=',d:'OQ==',tip:'Erst der Name des Metalls, dann der Name des Nichtmetalls mit der Endung „-chlorid“.'}};
+const Gt={G:{n:'Eistor 1',c:'MzE3',m:'Ein Eistor versperrt den Weg. Das Schloss braucht einen dreistelligen Code: die Ziffern von Station 1, Station 2 und dem Schneemann in dieser Reihenfolge.'},
+H:{n:'Eistor 2',c:'NDI4',m:'Das zweite Eistor will den Code aus Station 3, Station 4 und dem Schneemann (in dieser Reihenfolge).'},
+T:{n:'Tür zum Salzlager',c:'NDU5',m:'Die Lagertür hat ein Zahlenschloss: Station 5, Station 6 und der Schneemann (in dieser Reihenfolge).'}};
+const HH=[['Metalle geben Elektronen ab, Nichtmetalle nehmen welche auf. Die Hauptgruppe im PSE verrät, wie viele.','Natrium (1. Hauptgruppe) gibt 1 Elektron ab und wird 1+. Chlor (7. Hauptgruppe) nimmt 1 Elektron auf und wird 1−.','Mg gibt 2 Elektronen ab (2+), Al gibt 3 ab (3+), Sauerstoff (6. Hauptgruppe) nimmt 2 auf (2−). Der Donator gibt ab, der Akzeptor nimmt auf.'],
+['Denkt an das Ionengitter: Was machen die Ionen im Feststoff, in der Schmelze und in der Lösung?','Nur frei bewegliche Ladungsträger leiten den Strom. In Salzen sind das Ionen, keine Elektronen.','Verschiebt man Gitterebenen, liegen gleichnamige Ionen nebeneinander. Sie stoßen sich ab, und der Kristall zerspringt.'],
+['Elektroneutralität: Die Summe der positiven Ladungen ist so groß wie die Summe der negativen.','Kaliumphosphat: 3 K⁺ (3+) und 1 PO₄³⁻ (3−). Braucht man ein mehratomiges Ion mehrfach, steht es in Klammern, z. B. (NH₄)₂.','Al₂O₃: 2 · 3+ = 6+ und 3 · 2− = 6−. Beim Namen steht das Metall zuerst, danach das Nichtmetall mit -id oder der Name des Säurerest-Ions.']];
+const ZS=[['1','2','a'],['3','4','b'],['5','6','c']],ZL=['Eistor 1','Eistor 2','Salzlager'],LB={'1':'Station 1','2':'Station 2','3':'Station 3','4':'Station 4','5':'Station 5','6':'Station 6',a:'Schneemann',b:'Schneemann',c:'Schneemann'};
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const nz=s=>s.toLowerCase().replace(/ö/g,'oe').replace(/ä/g,'ae').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z]/g,'');
+function show(id){document.querySelectorAll('.scr').forEach(e=>e.hidden=e.id!==id)}
+function draw(){$('#tm').textContent=fmt(rem);$('#tm').classList.toggle('low',rem<300);if(rem===0&&!over){over=true;$('#over').hidden=false}}
+function msg(t){$('#msg').textContent=t;clearTimeout(msg.t);msg.t=setTimeout(()=>$('#msg').textContent='',3500)}
+function nb(){$('#nb').innerHTML=ZS.map((z,i)=>'<div><b>'+ZL[i]+':</b> '+z.map(k=>LB[k]+' <span class="dg">'+(got[k]??'?')+'</span>').join(' · ')+'</div>').join('')}
+function start(){team=$('#team').value.trim()||'Team Schneeflocke';timer=setInterval(()=>{if(rem>0)rem--;draw()},1000);show('game');$('#hb').hidden=false;upd();nb();$('#cv').focus()}
+function openD(t,b,ok){$('#dt').textContent=t;$('#db').innerHTML=b;$('#df').textContent='';$('#dok').disabled=false;$('#dok').onclick=ok;$('#dlg').hidden=false;const i=$('#db input,#db select');if(i)i.focus()}
+function closeD(){$('#dlg').hidden=true;$('#cv').focus()}
+const isO=()=>!$('#dlg').hidden;
+function selRow([q,o]){return '<div class="row">'+q.replace('{}','<select><option value="-1">wählen</option>'+o.map((x,k)=>'<option value="'+k+'">'+x+'</option>').join('')+'</select>')+'</div>'}
+function openS(id){const s=S[id];openD(s.t,'<p>'+s.i+'</p>'+s.rows.map(selRow).join(''),()=>chkS(id))}
+function chkS(id){const s=S[id],a=D(s.a).split(','),rows=document.querySelectorAll('#db .row');let ok=0;
+rows.forEach((w,i)=>{const v=w.querySelector('select').value,g=v===a[i];if(g)ok++;w.classList.toggle('ok',g);w.classList.toggle('bad',!g&&v!=='-1')});
+if(ok===rows.length){got[id]=D(s.d);document.querySelectorAll('#db select').forEach(e=>e.disabled=true);$('#dok').disabled=true;$('#df').innerHTML='<b>Gelöst! Eure Ziffer: '+got[id]+'</b><br>'+s.w+' Sie steht jetzt im Notizbuch.';nb()}
+else $('#df').textContent=ok+' von '+rows.length+' richtig. Prüft die rot markierten Zeilen.'}
+function openR(id){const q=R[id];openD('Schneemann-Rätsel','<p>'+q.q+'</p><input type="text" id="ri" autocomplete="off" aria-label="Antwort">',()=>{const v=nz($('#ri').value);
+if(v&&D(q.a).split('|').map(nz).includes(v)){got[id]=D(q.d);$('#ri').disabled=true;$('#dok').disabled=true;$('#df').innerHTML='<b>Richtig! Der Schneemann flüstert euch eine Ziffer zu: '+got[id]+'</b><br>Sie steht jetzt im Notizbuch.';nb()}
+else $('#df').textContent='Leider nicht. Tipp: '+q.tip})}
+function openG(ch,x,y){const g=Gt[ch];openD(g.n,'<p>'+g.m+'</p><input type="text" id="gi" maxlength="3" inputmode="numeric" autocomplete="off" aria-label="Code">',()=>{
+if($('#gi').value.trim()===D(g.c)){if(ch==='T'){finish();return}map[y][x]='.';gates++;closeD();msg('Das Eis schmilzt, der Weg ist frei!');upd()}else $('#df').textContent='Das Schloss rührt sich nicht. Prüft das Notizbuch und die Reihenfolge der Ziffern.'})}
+function step(dx,dy){if(isO()||!timer||!$('#game').hidden===false)return;const nx=px+dx,ny=py+dy,c=map[ny][nx];
+if(c==='.'){px=nx;py=ny}else if('123456'.includes(c)){got[c]!==undefined?msg('Diese Station ist schon gelöst.'):openS(c)}
+else if('abc'.includes(c)){got[c]!==undefined?msg('Der Schneemann winkt freundlich.'):openR(c)}else if('GHT'.includes(c))openG(c,nx,ny)}
+function hint(){const z=Math.min(gates,2);if(hl[z]>=3)return;$('#hl').insertAdjacentHTML('beforeend','<div class="hint">Hinweis ('+ZL[z]+'): '+HH[z][hl[z]]+'</div>');hl[z]++;hints++;rem=Math.max(0,rem-60);draw();upd()}
+function upd(){const z=Math.min(gates,2),b=$('#hb');b.disabled=hl[z]>=3;b.textContent=hl[z]>=3?'Keine Hinweise mehr':'Hinweis '+(hl[z]+1)+'/3 (−1 Min.)'}
+function finish(){clearInterval(timer);timer=null;closeD();const used=TOTAL-rem;show('end');$('#hb').hidden=true;
+$('#ct').innerHTML='<strong>'+team.replace(/</g,'&lt;')+'</strong><br>'+(rem===0?'hat es nach Ablauf der Zeit geschafft':'hat es in '+fmt(used)+' Minuten geschafft')+' · '+hints+(hints===1?' Hinweis genutzt':' Hinweise genutzt')}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&isO()){closeD();return}
+if(e.key==='Enter'&&isO()&&e.target.tagName==='INPUT'&&!$('#dok').disabled){$('#dok').click();return}
+if(isO()||e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+const m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[e.key];
+if(m){e.preventDefault();const t=Date.now();if(t-last>90){last=t;step(...m)}}});
+[['u',0,-1],['d',0,1],['l',-1,0],['r',1,0]].forEach(([c,dx,dy])=>{const b=document.querySelector('.pad .'+c);let iv;
+b.addEventListener('pointerdown',e=>{e.preventDefault();step(dx,dy);iv=setInterval(()=>step(dx,dy),170)});['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>clearInterval(iv)))});
+const cv=$('#cv'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const fl=Array.from({length:calm?0:60},()=>({x:Math.random()*720,y:Math.random()*480,r:1+Math.random()*2.5,v:.4+Math.random()*.9}));
+const EM={'#':'🌲',o:'🧊',G:'🔒',H:'🔒',T:'🏚️','1':'🧪','2':'🧪','3':'🧪','4':'🧪','5':'🧪','6':'🧪',a:'⛄',b:'⛄',c:'⛄'};
+function render(){const ox=Math.max(0,Math.min(px*TS+TS/2-VW*TS/2,map[0].length*TS-VW*TS)),oy=Math.max(0,Math.min(py*TS+TS/2-VH*TS/2,map.length*TS-VH*TS));
+cx.clearRect(0,0,720,480);cx.textAlign='center';cx.textBaseline='middle';
+for(let y=Math.floor(oy/TS);y<=Math.min(map.length-1,Math.ceil((oy+480)/TS));y++)for(let x=Math.floor(ox/TS);x<=Math.min(map[0].length-1,Math.ceil((ox+720)/TS));x++){
+const c=map[y][x],X=x*TS-ox,Y=y*TS-oy;cx.fillStyle=c==='#'?'#cfe3ee':(x+y)%2?'#e9f2f8':'#f1f7fb';cx.fillRect(X,Y,TS,TS);
+if('GH'.includes(c)){cx.fillStyle='#9fd3ea';cx.fillRect(X+2,Y+2,TS-4,TS-4)}
+if(EM[c]){cx.font='34px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';cx.fillText(EM[c],X+TS/2,Y+TS/2+2);
+if('123456abc'.includes(c)){cx.font='bold 13px system-ui';cx.fillStyle=got[c]!==undefined?'#1f8a4c':'#b8650a';cx.fillText(got[c]!==undefined?'✔':('123456'.includes(c)?c:'?'),X+TS-9,Y+10)}
+if(c==='T'){cx.font='bold 10px system-ui';cx.fillStyle='#16304d';cx.fillText('Salzlager',X+TS/2,Y+TS-4)}}}
+cx.font='34px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';cx.fillText('🧒',px*TS-ox+TS/2,py*TS-oy+TS/2+2);
+cx.fillStyle='rgba(255,255,255,.9)';fl.forEach(f=>{f.y+=f.v;f.x+=.25;if(f.y>480){f.y=-4;f.x=Math.random()*720}if(f.x>724)f.x=-4;cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()});
+requestAnimationFrame(render)}
+render();
+</script></body></html>
